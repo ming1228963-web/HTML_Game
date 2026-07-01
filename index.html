@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>反應力點擊小遊戲</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", Arial, sans-serif;
+      background: linear-gradient(135deg, #17202a, #283747);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .game-wrap {
+      width: min(900px, 100%);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: clamp(28px, 5vw, 44px);
+    }
+
+    .subtitle {
+      text-align: center;
+      opacity: 0.85;
+      margin-bottom: 22px;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .label {
+      font-size: 14px;
+      opacity: 0.75;
+    }
+
+    .value {
+      font-size: 32px;
+      font-weight: bold;
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    button, select {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button {
+      background: #f7dc6f;
+      color: #17202a;
+      font-weight: bold;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    select {
+      background: white;
+      color: #17202a;
+    }
+
+    #gameArea {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 2px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 22px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .target {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff, #ff7675 25%, #d63031 70%);
+      box-shadow: 0 0 20px rgba(255, 118, 117, 0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 34px;
+      cursor: pointer;
+      animation: pop 0.18s ease-out;
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.4); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .message {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      font-size: clamp(22px, 4vw, 36px);
+      font-weight: bold;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .tip {
+      text-align: center;
+      margin-top: 14px;
+      opacity: 0.8;
+      font-size: 14px;
+    }
+
+    @media (max-width: 620px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+
+      #gameArea {
+        height: 360px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-wrap">
+    <h1>反應力點擊小遊戲</h1>
+    <p class="subtitle">30 秒內盡量點擊紅色目標，測試你的反應力！</p>
+
+    <section class="dashboard">
+      <div class="card">
+        <div class="label">分數</div>
+        <div id="score" class="value">0</div>
+      </div>
+      <div class="card">
+        <div class="label">剩餘秒數</div>
+        <div id="time" class="value">30</div>
+      </div>
+      <div class="card">
+        <div class="label">最高分</div>
+        <div id="best" class="value">0</div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <select id="difficulty">
+        <option value="easy">簡單：目標停留較久</option>
+        <option value="normal" selected>普通：標準速度</option>
+        <option value="hard">困難：目標快速移動</option>
+      </select>
+      <button id="startBtn">開始遊戲</button>
+      <button id="resetBtn">清除最高分</button>
+    </div>
+
+    <section id="gameArea">
+      <div id="message" class="message">
+        按「開始遊戲」後，看到紅色目標就點它！
+      </div>
+    </section>
+
+    <p class="tip">手機、平板、電腦都可以玩。可以直接放到 GitHub Pages。</p>
+  </main>
+
+  <script>
+    const scoreEl = document.getElementById("score");
+    const timeEl = document.getElementById("time");
+    const bestEl = document.getElementById("best");
+    const startBtn = document.getElementById("startBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const difficultyEl = document.getElementById("difficulty");
+    const gameArea = document.getElementById("gameArea");
+    const messageEl = document.getElementById("message");
+
+    let score = 0;
+    let timeLeft = 30;
+    let timer = null;
+    let targetTimer = null;
+    let playing = false;
+
+    const bestKey = "reaction_game_best_score";
+    bestEl.textContent = localStorage.getItem(bestKey) || "0";
+
+    const settings = {
+      easy: { targetLife: 1200, size: 82 },
+      normal: { targetLife: 850, size: 70 },
+      hard: { targetLife: 580, size: 58 }
+    };
+
+    function startGame() {
+      score = 0;
+      timeLeft = 30;
+      playing = true;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      startBtn.disabled = true;
+      difficultyEl.disabled = true;
+      messageEl.style.display = "none";
+
+      spawnTarget();
+
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      playing = false;
+      clearInterval(timer);
+      clearTimeout(targetTimer);
+      removeTarget();
+
+      const currentBest = Number(localStorage.getItem(bestKey) || 0);
+      if (score > currentBest) {
+        localStorage.setItem(bestKey, score);
+        bestEl.textContent = score;
+      }
+
+      messageEl.innerHTML = `
+        遊戲結束！<br>
+        你的分數：${score}<br>
+        ${score > currentBest ? "恭喜！創下新的最高分！" : "再挑戰一次看看！"}
+      `;
+      messageEl.style.display = "flex";
+      startBtn.disabled = false;
+      difficultyEl.disabled = false;
+    }
+
+    function spawnTarget() {
+      if (!playing) return;
+
+      removeTarget();
+
+      const level = difficultyEl.value;
+      const config = settings[level];
+      const target = document.createElement("div");
+      target.className = "target";
+      target.textContent = "●";
+      target.style.width = `${config.size}px`;
+      target.style.height = `${config.size}px`;
+
+      const maxX = gameArea.clientWidth - config.size;
+      const maxY = gameArea.clientHeight - config.size;
+      const x = Math.random() * maxX;
+      const y = Math.random() * maxY;
+
+      target.style.left = `${x}px`;
+      target.style.top = `${y}px`;
+
+      target.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!playing) return;
+
+        score++;
+        scoreEl.textContent = score;
+        spawnTarget();
+      });
+
+      gameArea.appendChild(target);
+
+      targetTimer = setTimeout(spawnTarget, config.targetLife);
+    }
+
+    function removeTarget() {
+      const oldTarget = document.querySelector(".target");
+      if (oldTarget) oldTarget.remove();
+    }
+
+    resetBtn.addEventListener("click", () => {
+      localStorage.removeItem(bestKey);
+      bestEl.textContent = "0";
+    });
+
+    startBtn.addEventListener("click", startGame);
+  </script>
+</body>
+</html>
